@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'package:ai_assistant/openai_services.dart';
@@ -18,7 +17,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-
   final speechToText = SpeechToText();
   final flutterTts = FlutterTts();
 
@@ -45,7 +43,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> initSpeechToText() async {
-    await speechToText.initialize();
+    await speechToText.initialize(
+      onError: (error) {
+        print('speechToText Error: $error');
+      },
+    );
+    print('Speech to Text Initialized');
     setState(() {});
   }
 
@@ -60,6 +63,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void onSpeechResult(SpeechRecognitionResult result) {
+    print('onSpeechResult: ${result.recognizedWords}');
     setState(() {
       lastWords = result.recognizedWords;
     });
@@ -97,21 +101,17 @@ class _HomePageState extends State<HomePage> {
                       height: 120,
                       width: 120,
                       margin: const EdgeInsets.only(top: 10),
-                      decoration: const BoxDecoration(
-                        color: Pallete.assistantCircleColor,
-                        shape: BoxShape.circle
-                      ),
+                      decoration: const BoxDecoration(color: Pallete.assistantCircleColor, shape: BoxShape.circle),
                     ),
                   ),
                   Container(
                     height: 125,
                     margin: const EdgeInsets.only(top: 4),
                     decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: AssetImage('assets/images/virtualAssistant.png'),
-                      )
-                    ),
+                        shape: BoxShape.circle,
+                        image: DecorationImage(
+                          image: AssetImage('assets/images/virtualAssistant.png'),
+                        )),
                   )
                 ],
               ),
@@ -125,46 +125,36 @@ class _HomePageState extends State<HomePage> {
                     horizontal: 20,
                     vertical: 15,
                   ),
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 40
-                  ).copyWith(
-                    top: 30
-                  ),
+                  margin: const EdgeInsets.symmetric(horizontal: 40).copyWith(top: 30),
                   decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Pallete.borderColor,
-                    ),
-                    borderRadius: BorderRadius.circular(20).copyWith(
-                      topLeft: Radius.zero
-                    )
-                  ),
+                      border: Border.all(
+                        color: Pallete.borderColor,
+                      ),
+                      borderRadius: BorderRadius.circular(20).copyWith(topLeft: Radius.zero)),
                   child: Text(
-                      generatedContent == null? "Good Morning, What task can I do for you?" : generatedContent!,
+                    generatedContent == null ? "Good Morning, What task can I do for you?" : generatedContent!,
                     style: TextStyle(
-                      color: Pallete.mainFontColor,
-                      fontSize: generatedContent == null? 25 : 16,
-                      fontFamily: 'Cera Pro'
-                    ),
+                        color: Pallete.mainFontColor,
+                        fontSize: generatedContent == null ? 25 : 16,
+                        fontFamily: 'Cera Pro'),
                   ),
                 ),
               ),
             ),
-            if(generatedImageUrl != null) Padding(
-              padding: const EdgeInsets.all(20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.network(generatedImageUrl!),
+            if (generatedImageUrl != null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.network(generatedImageUrl!),
+                ),
               ),
-            ),
             SlideInLeft(
               child: Visibility(
                 visible: generatedContent == null && generatedImageUrl == null,
                 child: Container(
                   padding: const EdgeInsets.all(10),
-                  margin: const EdgeInsets.only(
-                    top: 10,
-                    left: 22
-                  ),
+                  margin: const EdgeInsets.only(top: 10, left: 22),
                   alignment: Alignment.centerLeft,
                   child: const Text(
                     "Here are a few features",
@@ -218,25 +208,28 @@ class _HomePageState extends State<HomePage> {
         child: FloatingActionButton(
           backgroundColor: Pallete.firstSuggestionBoxColor,
           onPressed: () async {
-            if(await speechToText.hasPermission && speechToText.isNotListening){
+            print('hasPermission: ${await speechToText.hasPermission}');
+            print('isListening: ${speechToText.isListening}');
+            if (speechToText.isNotListening) {
+              // await speechToText.hasPermission &&
+              print('Starting listening');
               await startListening();
-            }
-            else if(speechToText.isListening){
+            } else if (speechToText.isListening) {
+              print('lastWords: $lastWords');
               final speech = await openAIService.isArtPromptAPI(lastWords);
-              if(speech.contains('https')){
+              print('speech: $speech');
+              if (speech.contains('https')) {
                 generatedImageUrl = speech;
                 generatedContent = null;
                 setState(() {});
-              }
-              else{
+              } else {
                 generatedImageUrl = null;
                 generatedContent = speech;
                 setState(() {});
                 await systemSpeak(speech);
               }
               await stopListening();
-            }
-            else{
+            } else {
               initSpeechToText();
             }
           },

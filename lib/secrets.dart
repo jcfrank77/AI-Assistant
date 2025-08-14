@@ -1,2 +1,1 @@
-
-const openAIAPIKey = ''/* YOUR OpenAI KEY HERE */;
+const openAIAPIKey = '' /* YOUR OpenAI KEY HERE */;
